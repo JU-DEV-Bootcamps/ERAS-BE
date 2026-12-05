@@ -52,6 +52,38 @@ jobs:
             echo "✅ Code coverage is above 25%."
           fi
 
+  openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0"
+
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      - name: Build the API
+        run: dotnet build src/Eras.Api/Eras.Api.csproj -c Release
+
+      - name: Generate swagger.json
+        run: |
+          mkdir -p artifacts/openapi
+          dotnet swagger tofile --output artifacts/openapi/swagger.json src/Eras.Api/bin/Release/net8.0/Eras.Api.dll v1
+
+      - name: Check the document lists the API paths
+        run: test "$(jq '.paths | length' artifacts/openapi/swagger.json)" -gt 0
+
+      - name: Upload swagger.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: swagger-json
+          path: artifacts/openapi/swagger.json
+          if-no-files-found: error
+
   build:
     runs-on: ubuntu-latest
     needs: test
