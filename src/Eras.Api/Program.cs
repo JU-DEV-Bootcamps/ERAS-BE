@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json.Serialization;
 
 using Eras.Api;
@@ -56,22 +55,18 @@ var app = builder.Build();
 // Automitcally log HTTP requests
 app.UseSerilogRequestLogging();
 
-// The Swashbuckle CLI runs this file to generate swagger.json in CI, where there is no database.
-if (!OpenApiGeneration.IsRunningUnderOpenApiTool(Assembly.GetEntryAssembly()))
+// Apply schema migrations and recreate the SQL views that depend on them 
+using (var scope = app.Services.CreateScope())
 {
-    // Apply schema migrations and recreate the SQL views that depend on them
-    using (var scope = app.Services.CreateScope())
-    {
-        var database = scope.ServiceProvider.GetRequiredService<IDataBase>();
-        await database.MigrateAsync();
-    }
+    var database = scope.ServiceProvider.GetRequiredService<IDataBase>();
+    await database.MigrateAsync();
+}
 
-    // Legacy Intervention attachment data migration
-    using (var migrationScope = app.Services.CreateScope())
-    {
-        var migrationTask = migrationScope.ServiceProvider.GetRequiredService<IInterventionAttachmentMigrationStartupTask>();
-        await migrationTask.RunAsync();
-    }
+// Legacy Intervention attachment data migration
+using (var migrationScope = app.Services.CreateScope())
+{
+    var migrationTask = migrationScope.ServiceProvider.GetRequiredService<IInterventionAttachmentMigrationStartupTask>();
+    await migrationTask.RunAsync();
 }
 
 // Enable CORS
