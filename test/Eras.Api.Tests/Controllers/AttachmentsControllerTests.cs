@@ -1,4 +1,5 @@
 using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.Contracts.Services;
 using Eras.Application.DTOs.AttachmentManagement;
 using Eras.Error.Bussiness;
@@ -124,7 +125,7 @@ public class AttachmentsControllerTests
         ActionResult<IReadOnlyCollection<AttachmentDto>> result = await _controller.UploadAsync("interventions", 1, new FormFileCollection(), CancellationToken.None);
 
         // Assert
-        Assert.IsType<BadRequestObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status400BadRequest);
         _mockAttachmentService.Verify(
             X => X.UploadAttachmentsAsync(
                 It.IsAny<string>(), It.IsAny<int>(), It.IsAny<IReadOnlyCollection<(Stream Stream, string FileName)>>(),

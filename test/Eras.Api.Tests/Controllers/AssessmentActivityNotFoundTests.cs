@@ -1,5 +1,5 @@
 using Eras.Api.Controllers.AssessmentManagement;
-using Eras.Api.Filters;
+using Eras.Api.Tests.Errors;
 using Eras.Application.Contracts.Infrastructure;
 using Eras.Application.Contracts.Persistence.AssessmentManagement;
 using Eras.Application.DTOs.AssessmentManagement;
@@ -32,7 +32,7 @@ public class AssessmentActivityNotFoundTests
     public async Task GetAssessmentActivity_UnknownAssessment_RespondsNotFoundAsync()
     {
         // Arrange (GIVEN) a user with an ERAS role and no assessment with id 999999,
-        // with the real handler behind the controller and the global ErrorFilter in front of it
+        // with the real handler behind the controller and the global exception handler in front of it
         var assessmentRepository = new Mock<IAssessmentRepository>();
         assessmentRepository.Setup(R => R.GetByIdAsync(999999)).ReturnsAsync((Assessment?)null);
         var activityRepository = new Mock<IAssessmentActivityRepository>();
@@ -49,7 +49,6 @@ public class AssessmentActivityNotFoundTests
             mediator.Object,
             Mock.Of<IFileStorageService>(),
             Mock.Of<ICurrentUserService>());
-        var filter = new ErrorFilter(Mock.Of<ILogger<Exception>>());
 
         // Act (WHEN) they request the activity history of assessment 999999
         Exception? thrown = null;
@@ -61,18 +60,11 @@ public class AssessmentActivityNotFoundTests
         {
             thrown = Ex;
         }
-        var context = new ActionExecutedContext(
-            new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()),
-            new List<IFilterMetadata>(),
-            controller)
-        {
-            Exception = thrown,
-        };
-        filter.OnActionExecuted(context);
+        HttpResponse response = await ExceptionResponses.HandleAsync(thrown!);
 
         // Assert (THEN) the API responds 404 Not Found and no event data is returned
-        var result = Assert.IsType<ObjectResult>(context.Result);
-        Assert.Equal(StatusCodes.Status404NotFound, result.StatusCode);
+        Assert.NotNull(thrown);
+        Assert.Equal(StatusCodes.Status404NotFound, response.StatusCode);
         activityRepository.Verify(
             R => R.GetByAssessmentIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }

@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 
 using Eras.Api;
-using Eras.Api.Filters;
+using Eras.Api.Errors;
 using Eras.Api.Middleware;
 using Eras.Application.Contracts.Services;
 using Eras.Application.Services;
@@ -20,8 +20,7 @@ using Serilog.Events;
 var builder = WebApplication.CreateBuilder(args);
 
 
-builder.Services.AddControllers(
-    options => options.Filters.Add<ErrorFilter>())
+builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters
@@ -46,6 +45,7 @@ var logger = new LoggerConfiguration()
 builder.Host.UseSerilog(logger);
 
 builder.Services.AddApiServices(builder.Configuration);
+builder.Services.AddErasProblemDetails();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddPersistenceServices(builder.Configuration);
 builder.Services.AddApplicationServices();
@@ -55,6 +55,9 @@ var app = builder.Build();
 
 // Automitcally log HTTP requests
 app.UseSerilogRequestLogging();
+
+// Every error response is Problem Details with a traceId (ADR-0018)
+app.UseErasProblemDetails();
 
 // The Swashbuckle CLI runs this file to generate swagger.json in CI, where there is no database.
 if (!OpenApiGeneration.IsRunningUnderOpenApiTool(Assembly.GetEntryAssembly()))
@@ -99,9 +102,6 @@ app.UseAuthorization();
 // Captures the authenticated caller into the request-scoped IUserIdentityProvider — must run
 // after UseAuthentication, which is what populates HttpContext.User.
 app.UseMiddleware<UserIdentityMiddleware>();
-
-// To handle all the exceptions in the API
-app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.MapControllers();
 app.Run();

@@ -88,7 +88,7 @@ public class EvaluationDetailsControllerTests
         // Act
         var result = await _controller.StudentsByFilterAsync(1, [""], [1], [1], [1], new Pagination());
         // Assert
-        Assert.IsType<NotFoundObjectResult>(result);
+        Assert.IsType<NotFoundResult>(result);
     }
 
     [Fact]
@@ -136,6 +136,6 @@ public class EvaluationDetailsControllerTests
             new List<int> { 10 },
             new List<decimal> { 0.25m });
         // Assert
-        Assert.IsType<NotFoundObjectResult>(result);
+        Assert.IsType<NotFoundResult>(result);
     }
 }

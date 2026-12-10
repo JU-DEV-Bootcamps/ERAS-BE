@@ -1,5 +1,5 @@
 using Eras.Api.Controllers.AssessmentManagement;
-using Eras.Api.Filters;
+using Eras.Api.Tests.Errors;
 using Eras.Application.Contracts.Infrastructure;
 using Eras.Application.Contracts.Persistence.AssessmentManagement;
 using Eras.Application.DTOs.AssessmentManagement;
@@ -26,7 +26,7 @@ namespace Eras.Api.Tests.Controllers;
 /// <summary>The status code a client gets when the activity history of an unknown intervention is requested.</summary>
 public class InterventionActivityNotFoundTests
 {
-    private static async Task<(ObjectResult Result, Mock<IInterventionActivityRepository> Activity)> RequestAsync(
+    private static async Task<(HttpResponse Result, Mock<IInterventionActivityRepository> Activity)> RequestAsync(
         Assessment? Assessment, int AssessmentId, int InterventionId)
     {
         var assessmentRepository = new Mock<IAssessmentRepository>();
@@ -45,7 +45,6 @@ public class InterventionActivityNotFoundTests
             mediator.Object,
             Mock.Of<IFileStorageService>(),
             Mock.Of<ICurrentUserService>());
-        var filter = new ErrorFilter(Mock.Of<ILogger<Exception>>());
 
         Exception? thrown = null;
         try
@@ -56,16 +55,9 @@ public class InterventionActivityNotFoundTests
         {
             thrown = Ex;
         }
-        var context = new ActionExecutedContext(
-            new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()),
-            new List<IFilterMetadata>(),
-            controller)
-        {
-            Exception = thrown,
-        };
-        filter.OnActionExecuted(context);
+        HttpResponse response = await ExceptionResponses.HandleAsync(thrown!);
 
-        return (Assert.IsType<ObjectResult>(context.Result), activityRepository);
+        return (response, activityRepository);
     }
 
     [Fact]

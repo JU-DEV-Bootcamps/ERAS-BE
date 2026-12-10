@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.ServiceProviders.Command;
 using Eras.Application.Features.ServiceProviders.Queries;
@@ -8,6 +9,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -60,8 +62,7 @@ public class ServiceProvidersControllerTests
         IActionResult result = await _controller.CreateServiceProviderAsync(null!);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Service Provider cannot be null", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "Service Provider cannot be null");
     }
 
     [Fact]
@@ -101,7 +102,6 @@ public class ServiceProvidersControllerTests
         IActionResult result = await _controller.CreateServiceProviderAsync(dto);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response.Message, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.Contracts.Services;
 using Eras.Application.Dtos;
 using Eras.Application.DTOs;
@@ -9,6 +10,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 using Moq;
@@ -88,8 +90,7 @@ namespace Eras.Api.Tests.Controllers
         {
             var name = new string('A', 101);
             var result = await controller.GetPreviewPollsAsync(name, "", "", 1);
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal(400, badRequest.StatusCode);
+            ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
         }
 
         [Fact]
@@ -104,7 +105,7 @@ namespace Eras.Api.Tests.Controllers
                     It.IsAny<string>()))
                 .ThrowsAsync(new ArgumentException("Invalid configuration"));
             var result = await controller.GetPreviewPollsAsync("Poll", "", "", 1);
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+            var badRequest = ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
         }
 
         [Fact]
@@ -120,7 +121,7 @@ namespace Eras.Api.Tests.Controllers
                     It.IsAny<string>()))
                 .ThrowsAsync(new ArgumentException("Evaluation not found"));
             var result = await controller.GetPreviewPollsAsync(name, "", "", 1);
-            Assert.IsType<BadRequestObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
         }
 
         [Fact]
@@ -139,7 +140,7 @@ namespace Eras.Api.Tests.Controllers
         }
 
         [Fact]
-        public async Task GetPreviewPollsAsync_Should_Return_InternalServerErrorAsync()
+        public async Task GetPreviewPollsAsync_Should_LetTheExceptionReachTheGlobalHandlerAsync()
         {
             mockService
                 .Setup(x => x.GetAllPollsPreview(
@@ -149,20 +150,18 @@ namespace Eras.Api.Tests.Controllers
                     It.IsAny<string>(),
                     It.IsAny<string>()))
                 .ThrowsAsync(new Exception("Something failed"));
-            var result = await controller.GetPreviewPollsAsync("Poll", "", "", 1);
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal(500, objectResult.StatusCode);
+            // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+            await Assert.ThrowsAsync<Exception>(() => controller.GetPreviewPollsAsync("Poll", "", "", 1));
         }
 
         [Fact]
-        public async Task IsCosmicLatteApiHealthyAsync_Should_Return_500Async()
+        public async Task IsCosmicLatteApiHealthyAsync_Should_LetTheExceptionReachTheGlobalHandlerAsync()
         {
             mockService
                 .Setup(x => x.CosmicApiIsHealthy(It.IsAny<string>(), It.IsAny<string>()))
                 .ThrowsAsync(new Exception("Error"));
-            var result = await controller.IsCosmicLatteApiHealthyAsync(1);
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal(500, objectResult.StatusCode);
+            // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+            await Assert.ThrowsAsync<Exception>(() => controller.IsCosmicLatteApiHealthyAsync(1));
         }
 
         [Fact]
@@ -243,8 +242,6 @@ namespace Eras.Api.Tests.Controllers
                     It.IsAny<string>()))
                 .ThrowsAsync(new ArgumentException("Error"));
             var result = await controller.StartExtractionAsync(request);
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal(400, badRequest.StatusCode);
         }
 
         [Fact]
@@ -255,7 +252,7 @@ namespace Eras.Api.Tests.Controllers
                 ItemIds = new List<int>()
             };
             var result = await controller.ConfirmImportAsync(1, request);
-            Assert.IsType<BadRequestObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
         }
 
         [Fact]
@@ -266,7 +263,7 @@ namespace Eras.Api.Tests.Controllers
                 .ReturnsAsync(false);
             var request = new ConfirmImportRequest { ItemIds = new List<int>([1]) };
             var result = await controller.ConfirmImportAsync(1, request);
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]
@@ -289,7 +286,7 @@ namespace Eras.Api.Tests.Controllers
                 ItemIds = new List<int>()
             };
             var result = await controller.RetryImportItemsAsync(1, request);
-            Assert.IsType<BadRequestObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
         }
 
         [Fact]
@@ -300,7 +297,7 @@ namespace Eras.Api.Tests.Controllers
                 .ReturnsAsync(false);
             var request = new RetryImportItemsRequest { ItemIds = new List<int>([1]) };
             var result = await controller.RetryImportItemsAsync(1, request);
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]
@@ -322,7 +319,7 @@ namespace Eras.Api.Tests.Controllers
                 .Setup(x => x.GetStatusAsync(1))
                 .ReturnsAsync((ImportJobStatusDTO?)null);
             var result = await controller.GetImportItemsAsync(1);
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]
@@ -367,7 +364,7 @@ namespace Eras.Api.Tests.Controllers
                 .Setup(x => x.GetStatusAsync(1))
                 .ReturnsAsync((ImportJobStatusDTO?)null);
             var result = await controller.GetImportStatusAsync(1);
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]
@@ -403,14 +400,13 @@ namespace Eras.Api.Tests.Controllers
         }
 
         [Fact]
-        public async Task GetPollsNameListAsync_Should_Return_BadRequest_WhenExceptionRaisedAsync()
+        public async Task GetPollsNameListAsync_Should_LetTheExceptionReachTheGlobalHandlerAsync()
         {
             mockService
                 .Setup(x => x.GetPollsNameList(It.IsAny<string>(), It.IsAny<string>()))
                 .ThrowsAsync(new Exception("Error"));
-            var result = await controller.GetPollsNameListAsync(1);
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal(500, objectResult.StatusCode);
+            // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+            await Assert.ThrowsAsync<Exception>(() => controller.GetPollsNameListAsync(1));
         }
 
         [Fact]

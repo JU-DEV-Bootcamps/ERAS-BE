@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.Dtos;
 using Eras.Application.DTOs.Poll;
 using Eras.Application.Features.Polls.Queries.GetAllByPollAndCohort;
@@ -15,6 +16,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -46,8 +48,7 @@ public class PollsControllerTests
         var result = await _controller.GetPollsByCohortAsync(CohortId: 1, StudentId: 2);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Only filter by StudentId or CohortId", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "Only filter by StudentId or CohortId");
 
         _mediatorMock.Verify(M => M.Send(It.IsAny<IRequest<object>>(), It.IsAny<CancellationToken>()),
             Times.Never);

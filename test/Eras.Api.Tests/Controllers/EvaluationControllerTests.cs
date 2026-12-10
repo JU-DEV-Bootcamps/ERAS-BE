@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.Evaluations.Commands;
 using Eras.Application.Features.Evaluations.Commands.DeleteEvaluation;
@@ -14,6 +15,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -81,8 +83,7 @@ namespace Eras.Api.Tests.Controllers
                 EndDate = DateTime.Now,
             };
             var result = await _controller.UpdateEvaluationAsync(1, dto);
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal(400, badRequest.StatusCode);
+            ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
             _mockMediator.Verify(
                 X => X.Send(It.IsAny<UpdateEvaluationCommand>(), It.IsAny<CancellationToken>()),
                 Times.Never);
@@ -124,7 +125,7 @@ namespace Eras.Api.Tests.Controllers
                 .Setup(X => X.Send(It.IsAny<GetEvaluationSummaryQuery>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
             var result = await _controller.GetEvaluationDetailsAsync(1);
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]

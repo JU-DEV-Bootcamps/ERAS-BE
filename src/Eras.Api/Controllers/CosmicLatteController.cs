@@ -37,7 +37,7 @@ public class CosmicLatteController(
     )
     {
         if (EvaluationSetName.Length > 100)
-            return BadRequest(new { message = "There was an error during the import: Poll Name exceeds the maximum length of 100 characters." });
+            return Problem(detail: "There was an error during the import: Poll Name exceeds the maximum length of 100 characters.", statusCode: StatusCodes.Status400BadRequest);
 
         try
         {
@@ -49,33 +49,22 @@ public class CosmicLatteController(
         {
             if (EvaluationSetName.Length == 100 && ex.Message.Contains("Evaluation not found"))
             {
-                return BadRequest(new { message = "There was an error during the import: Poll Name exceeds the maximum length of 100 characters." });
+                return Problem(detail: "There was an error during the import: Poll Name exceeds the maximum length of 100 characters.", statusCode: StatusCodes.Status400BadRequest);
             }
-            return BadRequest(new { message = ex.Message });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
         }
         catch (InvalidCastException ex)
         {
             return BadRequest(new { message = "Error deserializing response from Cosmic Latte API", detailed = ex.StackTrace });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = ex.Message });
         }
     }
 
     [HttpGet("health")]
     public async Task<IActionResult> IsCosmicLatteApiHealthyAsync([FromQuery] int ConfigurationId)
     {
-        try
-        {
-            GetConfigurationQuery getConfigurationQuery = new GetConfigurationQuery { ConfigurationId = ConfigurationId };
-            var configuration = await _mediator.Send(getConfigurationQuery);
-            return Ok(await _cosmicLatteService.CosmicApiIsHealthy(configuration.EncryptedKey, configuration.BaseURL));
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = ex.Message });
-        }
+        GetConfigurationQuery getConfigurationQuery = new GetConfigurationQuery { ConfigurationId = ConfigurationId };
+        var configuration = await _mediator.Send(getConfigurationQuery);
+        return Ok(await _cosmicLatteService.CosmicApiIsHealthy(configuration.EncryptedKey, configuration.BaseURL));
     }
 
     [HttpPost("polls/{EvaluationId}")]
@@ -97,11 +86,7 @@ public class CosmicLatteController(
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = ex.Message });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
@@ -118,11 +103,7 @@ public class CosmicLatteController(
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = ex.Message });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
@@ -131,12 +112,12 @@ public class CosmicLatteController(
     {
         if (Request?.ItemIds == null || Request.ItemIds.Count == 0)
         {
-            return BadRequest(new { message = "No items selected to import." });
+            return Problem(detail: "No items selected to import.", statusCode: StatusCodes.Status400BadRequest);
         }
         bool found = await _importJobService.ConfirmImportAsync(ImportJobId, Request.ItemIds);
         if (!found)
         {
-            return NotFound(new { message = $"Import job {ImportJobId} not found" });
+            return Problem(detail: $"Import job {ImportJobId} not found", statusCode: StatusCodes.Status404NotFound);
         }
         return Accepted(new { importJobId = ImportJobId, status = "Importing" });
     }
@@ -147,7 +128,7 @@ public class CosmicLatteController(
         var status = await _importJobService.GetStatusAsync(ImportJobId);
         if (status == null)
         {
-            return NotFound(new { message = $"Import job {ImportJobId} not found" });
+            return Problem(detail: $"Import job {ImportJobId} not found", statusCode: StatusCodes.Status404NotFound);
         }
         return Ok(status);
     }
@@ -158,7 +139,7 @@ public class CosmicLatteController(
         var status = await _importJobService.GetStatusAsync(ImportJobId);
         if (status == null)
         {
-            return NotFound(new { message = $"Import job {ImportJobId} not found" });
+            return Problem(detail: $"Import job {ImportJobId} not found", statusCode: StatusCodes.Status404NotFound);
         }
         return Ok(await _importJobService.GetItemsAsync(ImportJobId));
     }
@@ -168,12 +149,12 @@ public class CosmicLatteController(
     {
         if (Request?.ItemIds == null || Request.ItemIds.Count == 0)
         {
-            return BadRequest(new { message = "No items provided to retry." });
+            return Problem(detail: "No items provided to retry.", statusCode: StatusCodes.Status400BadRequest);
         }
         bool found = await _importJobService.RetryItemsAsync(ImportJobId, Request.ItemIds);
         if (!found)
         {
-            return NotFound(new { message = $"Import job {ImportJobId} not found" });
+            return Problem(detail: $"Import job {ImportJobId} not found", statusCode: StatusCodes.Status404NotFound);
         }
         return Accepted(new { importJobId = ImportJobId, status = "Queued" });
     }
@@ -190,10 +171,6 @@ public class CosmicLatteController(
         catch (InvalidCastException ex)
         {
             return BadRequest(new { message = "Error deserializing response from Cosmic Latte API", detailed = ex.StackTrace });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = ex.Message });
         }
     }
 }

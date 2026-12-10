@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using System.Text.Json;
 
+using Eras.Api.Errors;
 using Eras.Api.Middleware;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 using Moq;
 
@@ -20,7 +22,12 @@ public class ErasAuthorizationMiddlewareResultHandlerTests
 
     public ErasAuthorizationMiddlewareResultHandlerTests()
     {
-        _handler = new ErasAuthorizationMiddlewareResultHandler(_loggerMock.Object);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddErasProblemDetails();
+        _handler = new ErasAuthorizationMiddlewareResultHandler(
+            services.BuildServiceProvider().GetRequiredService<IProblemDetailsService>(),
+            _loggerMock.Object);
     }
 
     private static DefaultHttpContext BuildContext(string? sub = "user-sub", string? email = "user@test.com")
@@ -38,7 +45,7 @@ public class ErasAuthorizationMiddlewareResultHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_Forbidden_WritesJson403AndLogsWarning_WithoutCallingNext()
+    public async Task HandleAsync_Forbidden_WritesProblemDetails403AndLogsWarning_WithoutCallingNext()
     {
         var context = BuildContext();
         var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
@@ -49,12 +56,13 @@ public class ErasAuthorizationMiddlewareResultHandlerTests
 
         Assert.False(nextCalled);
         Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
-        Assert.StartsWith("application/json", context.Response.ContentType);
+        Assert.Equal("application/problem+json", context.Response.ContentType);
 
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         using var doc = await JsonDocument.ParseAsync(context.Response.Body);
-        Assert.Equal(403, doc.RootElement.GetProperty("statusCode").GetInt32());
-        Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("message").GetString()));
+        Assert.Equal(403, doc.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal(ErasAuthorizationMiddlewareResultHandler.ForbiddenDetail, doc.RootElement.GetProperty("detail").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("traceId").GetString()));
 
         _loggerMock.Verify(
             L => L.Log(

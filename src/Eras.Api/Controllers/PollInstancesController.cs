@@ -65,7 +65,7 @@ public class PollInstancesController(IMediator Mediator, ILogger<StudentsControl
         };
         var result = await _mediator.Send(getComponentsRiskAvgByStudent);
         if (result == null || !result.Any())
-            return NotFound(new { status = "error", message = "Student not found" });
+            return Problem(detail: "Student not found", statusCode: StatusCodes.Status404NotFound);
         return Ok(result);
     }
 }

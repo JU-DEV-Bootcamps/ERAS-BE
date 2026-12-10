@@ -60,7 +60,7 @@ public class AuthControllerTests
     }
 
     [Fact]
-    public async Task LoginAsync_ReturnsUnauthorized_WhenLoginFailsAsync()
+    public async Task LoginAsync_LoginFails_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         // Arrange
         var request = new LoginRequest
@@ -76,11 +76,8 @@ public class AuthControllerTests
             .ThrowsAsync(exception);
 
         // Act
-        IActionResult result = await _controller.LoginAsync(request);
-
-        // Assert
-        var unauthorizedResult = Assert.IsType<UnauthorizedObjectResult>(result);
-        Assert.Equal(exception.Message, unauthorizedResult.Value);
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.LoginAsync(request));
 
         _authServiceMock.Verify(
             x => x.LoginAsync(request.Username, request.Password),

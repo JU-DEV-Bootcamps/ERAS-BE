@@ -1,9 +1,11 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Text.Json;
 
 using Eras.Application.Contracts.Infrastructure;
 using Eras.Application.Features.ErasUsers;
 using Eras.Domain.Entities.UserManagement;
+using Eras.Error.Bussiness;
 
 using MediatR;
 
@@ -66,7 +68,9 @@ namespace Eras.Infrastructure.External.KeycloakClient
                 return token;
             }
 
-            throw new Exception($"Authentication failed {response.StatusCode}: \n{response.Content}");
+            // The client only learns that the login failed; Keycloak's answer is not sent back (ADR-0018).
+            _logger.LogWarning("Keycloak refused the login with {StatusCode}", response.StatusCode);
+            throw new BussinessException("Authentication failed.", (int)HttpStatusCode.Unauthorized);
         }
 
         private KeycloakClaims GetKeycloakClaims(TokenResponse token)

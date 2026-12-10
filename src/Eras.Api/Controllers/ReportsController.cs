@@ -22,6 +22,9 @@ namespace Eras.Api.Controllers;
 [Authorize(Policy = ErasPolicies.AdminOrOfficer)]
 public class ReportsController(IMediator Mediator) : ControllerBase
 {
+    private const string InvalidPollId = "The poll id is not a valid UUID.";
+    private const string InvalidVariableIds = "VariableIds must be a comma-separated list of numbers.";
+
     private readonly IMediator _mediator = Mediator;
 
     [HttpGet("students/top")]
@@ -30,40 +33,33 @@ public class ReportsController(IMediator Mediator) : ControllerBase
         [FromQuery] string PollName,
         [FromQuery] int Take)
     {
-        try
+        GetStudentTopQuery query = new() { CohortName = CohortName, PollName = PollName, Take = Take };
+        GetQueryResponse<List<(Student Student, List<Answer> Answers, decimal RiskIndex)>> avgRisk = await _mediator.Send(query);
+        List<(Student Student, List<Answer> Answers, decimal RiskIndex)> items = avgRisk.Body ?? [];
+        var toprmessage = string.Join(", ", items.Select(St => $"{St.Student.Uuid} - {St.Student.Name} - RISK = {St.RiskIndex}").ToList());
+        var result = items.Select(St => new
         {
-            GetStudentTopQuery query = new() { CohortName = CohortName, PollName = PollName, Take = Take };
-            GetQueryResponse<List<(Student Student, List<Answer> Answers, decimal RiskIndex)>> avgRisk = await _mediator.Send(query);
-            List<(Student Student, List<Answer> Answers, decimal RiskIndex)> items = avgRisk.Body ?? [];
-            var toprmessage = string.Join(", ", items.Select(St => $"{St.Student.Uuid} - {St.Student.Name} - RISK = {St.RiskIndex}").ToList());
-            var result = items.Select(St => new
+            StudentUuid = St.Student.Uuid,
+            StudentName = St.Student.Name,
+            Answers = St.Answers?.Select((Ans) => new
             {
-                StudentUuid = St.Student.Uuid,
-                StudentName = St.Student.Name,
-                Answers = St.Answers?.Select((Ans) => new
-                {
-                    answer = Ans.AnswerText,
-                    answerId = Ans.Id,
-                    answerRiskLevel = Ans.RiskLevel,
-                    variableId = Ans.PollVariableId,
-                    pollInstanceId = Ans.PollInstanceId
-                }).ToList(),
-                St.RiskIndex
-            }).ToList();
+                answer = Ans.AnswerText,
+                answerId = Ans.Id,
+                answerRiskLevel = Ans.RiskLevel,
+                variableId = Ans.PollVariableId,
+                pollInstanceId = Ans.PollInstanceId
+            }).ToList(),
+            St.RiskIndex
+        }).ToList();
 
-            return avgRisk.Success
-            ? Ok(new
-            {
-                status = "successful",
-                message = $"Top risk students: {toprmessage}",
-                body = result
-            })
-            : BadRequest(new { status = "error", message = avgRisk.Message });
-        }
-        catch (Exception ex)
+        return avgRisk.Success
+        ? Ok(new
         {
-            return NotFound(new { status = "error", message = ex.Message });
-        }
+            status = "successful",
+            message = $"Top risk students: {toprmessage}",
+            body = result
+        })
+        : Problem(detail: avgRisk.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
 
@@ -74,58 +70,50 @@ public class ReportsController(IMediator Mediator) : ControllerBase
     [FromQuery] string VariableIds,
     [FromQuery] int? EvaluationId = null)
     {
-        try
-        {
-            List<int> VariableIdsAsInts = VariableIds.Split(',').Select(int.Parse).ToList();
-            GetPollTopQuery query = new()
-            {
-                PollUuid = new Guid(Uuid),
-                Pagination = Pagination,
-                VariableIds = VariableIdsAsInts,
-                EvaluationId = EvaluationId
-            };
-            PagedResult<ErasCalculationsByPollDTO>? avgRisk = await _mediator.Send(query);
+        if (!Guid.TryParse(Uuid, out Guid pollUuid))
+            return Problem(detail: InvalidPollId, statusCode: StatusCodes.Status400BadRequest);
+        string[] variableIds = VariableIds.Split(',');
+        if (!variableIds.All(Id => int.TryParse(Id, out _)))
+            return Problem(detail: InvalidVariableIds, statusCode: StatusCodes.Status400BadRequest);
 
-            return
-             Ok(new
-             {
-                 status = "successful",
-                 message = "At-risk students retrieved sucessfully",
-                 body = avgRisk
-             });
-        }
-        catch (Exception ex)
+        List<int> VariableIdsAsInts = variableIds.Select(int.Parse).ToList();
+        GetPollTopQuery query = new()
         {
-            return NotFound(new { status = "error", message = ex.Message });
-        }
+            PollUuid = pollUuid,
+            Pagination = Pagination,
+            VariableIds = VariableIdsAsInts,
+            EvaluationId = EvaluationId
+        };
+        PagedResult<ErasCalculationsByPollDTO>? avgRisk = await _mediator.Send(query);
+
+        return
+         Ok(new
+         {
+             status = "successful",
+             message = "At-risk students retrieved sucessfully",
+             body = avgRisk
+         });
     }
 
     [HttpGet("polls/{Uuid}/avg")]
     public async Task<IActionResult> GetAvgRiskByPollAsync([FromRoute] string Uuid, [FromQuery] string CohortIds, [FromQuery] bool LastVersion, [FromQuery] int evaluationId)
     {
-        try
-        {
-            var pollGuid = new Guid(Uuid);
-            List<int> CohortIdsAsInts = QueryParameterFilter.GetCohortIdsAsInts(CohortIds);
+        var pollGuid = new Guid(Uuid);
+        List<int> CohortIdsAsInts = QueryParameterFilter.GetCohortIdsAsInts(CohortIds);
 
-            if (CohortIdsAsInts.Count <= 0)
-            {
-                return BadRequest(new { status = "error", message = "Wrong format for cohortIds" });
-            }
-            var query = new PollAvgQuery() { PollUuid = pollGuid, EvaluationId = evaluationId, CohortIds = CohortIdsAsInts, LastVersion = LastVersion };
-            GetQueryResponse<AvgReportResponseVm> avgRisk = await _mediator.Send(query);
-            return avgRisk.Success
-            ? Ok(new
-            {
-                status = "successful",
-                body = avgRisk.Body,
-            })
-            : BadRequest(new { status = "error", message = avgRisk.Message });
-        }
-        catch (Exception ex)
+        if (CohortIdsAsInts.Count <= 0)
         {
-            return StatusCode(500, new { status = "error", message = ex.Message });
+            return Problem(detail: "Wrong format for cohortIds", statusCode: StatusCodes.Status400BadRequest);
         }
+        var query = new PollAvgQuery() { PollUuid = pollGuid, EvaluationId = evaluationId, CohortIds = CohortIdsAsInts, LastVersion = LastVersion };
+        GetQueryResponse<AvgReportResponseVm> avgRisk = await _mediator.Send(query);
+        return avgRisk.Success
+        ? Ok(new
+        {
+            status = "successful",
+            body = avgRisk.Body,
+        })
+        : Problem(detail: avgRisk.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
     [HttpGet("polls/{Uuid}/count")]
@@ -135,44 +123,33 @@ public class ReportsController(IMediator Mediator) : ControllerBase
         [FromQuery] string VariableIds,
         [FromQuery] bool LastVersion)
     {
-        try
+        var VariableIdsAsInts = VariableIds.Split(',').Select(int.Parse).ToList();
+        var CohortIdsAsInts = QueryParameterFilter.GetCohortIdsAsInts(CohortIds);
+        var query = new PollCountQuery() { PollUuid = Uuid, EvaluationId = evaluationId, CohortIds = CohortIdsAsInts, VariableIds = VariableIdsAsInts, LastVersion = LastVersion };
+        var count = await _mediator.Send(query);
+        return count.Success
+        ? Ok(new
         {
-            var VariableIdsAsInts = VariableIds.Split(',').Select(int.Parse).ToList();
-            var CohortIdsAsInts = QueryParameterFilter.GetCohortIdsAsInts(CohortIds);
-            var query = new PollCountQuery() { PollUuid = Uuid, EvaluationId = evaluationId, CohortIds = CohortIdsAsInts, VariableIds = VariableIdsAsInts, LastVersion = LastVersion };
-            var count = await _mediator.Send(query);
-            return count.Success
-            ? Ok(new
-            {
-                status = "successful",
-                body = count.Body,
-            })
-            : BadRequest(new { status = "error", message = count.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { status = "error", message = ex.Message });
-        }
+            status = "successful",
+            body = count.Body,
+        })
+        : Problem(detail: count.Message, statusCode: StatusCodes.Status400BadRequest);
     }
     [HttpGet("polls/{Uuid}/risk-count")]
     public async Task<IActionResult> GetComponentSummaryByPollAsync(
     [FromRoute] string Uuid)
     {
-        try
+        if (!Guid.TryParse(Uuid, out Guid pollUuid))
+            return Problem(detail: InvalidPollId, statusCode: StatusCodes.Status400BadRequest);
+
+        GetRiskCountQuery query = new()
         {
-            GetRiskCountQuery query = new()
-            {
-                PollUuid = new Guid(Uuid)
-            };
-            GetQueryResponse<RiskCountResponseVm> riskCountSummary = await _mediator.Send(query);
-            return riskCountSummary.Success
-            ? Ok(riskCountSummary)
-            : NotFound(riskCountSummary);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { status = "error", message = ex.Message });
-        }
+            PollUuid = pollUuid
+        };
+        GetQueryResponse<RiskCountResponseVm> riskCountSummary = await _mediator.Send(query);
+        return riskCountSummary.Success
+        ? Ok(riskCountSummary)
+        : Problem(detail: riskCountSummary.Message, statusCode: StatusCodes.Status404NotFound);
     }
     [HttpGet("count")]
     public async Task<IActionResult> GetCountSummaryAsync()

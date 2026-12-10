@@ -43,7 +43,7 @@ public class ConfigurationsController(IMediator Mediator, ILogger<Configurations
         if (Configuration == null)
         {
             _logger.LogError("Configuration is null");
-            return BadRequest("Configuration cannot be null");
+            return Problem(detail: "Configuration cannot be null", statusCode: StatusCodes.Status400BadRequest);
         }
         CreateConfigurationCommand createConfigurationCommand = new CreateConfigurationCommand()
         {
@@ -56,7 +56,7 @@ public class ConfigurationsController(IMediator Mediator, ILogger<Configurations
             return Ok(result);
         }
 
-        return BadRequest(result.Message);
+        return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
     [HttpPut]
@@ -65,7 +65,7 @@ public class ConfigurationsController(IMediator Mediator, ILogger<Configurations
         if (ConfigurationsDTO == null)
         {
             _logger.LogError("Configuration is null");
-            return BadRequest("Configuration cannot be null");
+            return Problem(detail: "Configuration cannot be null", statusCode: StatusCodes.Status400BadRequest);
         }
         EditConfigurationCommand EditConfigurationCommand = new EditConfigurationCommand()
         {
@@ -76,7 +76,7 @@ public class ConfigurationsController(IMediator Mediator, ILogger<Configurations
         {
             return Ok(result);
         }
-        return BadRequest(result.Message);
+        return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
     [HttpDelete("{ConfigurationId}")]
@@ -85,7 +85,7 @@ public class ConfigurationsController(IMediator Mediator, ILogger<Configurations
         if (ConfigurationId <= 0)
         {
             _logger.LogError("ConfigurationId is invalid");
-            return BadRequest("ConfigurationId must be greater than 0");
+            return Problem(detail: "ConfigurationId must be greater than 0", statusCode: StatusCodes.Status400BadRequest);
         }
         DeleteConfigurationCommand deleteConfigurationCommand = new DeleteConfigurationCommand()
         {
@@ -96,7 +96,7 @@ public class ConfigurationsController(IMediator Mediator, ILogger<Configurations
         {
             return Ok(result);
         }
-        return BadRequest(result.Message);
+        return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
 }

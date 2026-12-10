@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.JUServices.Commands.CreateJUService;
 using Eras.Application.Features.JUServices.Queries.GetJUServices;
@@ -8,6 +9,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -63,8 +65,7 @@ public class JUServiceControllerTests
         IActionResult result = await _controller.CreateServiceAsync(null!);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Service cannot be null", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "Service cannot be null");
     }
 
     [Fact]
@@ -100,7 +101,6 @@ public class JUServiceControllerTests
         IActionResult result = await _controller.CreateServiceAsync(dto);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response.Message, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 }

@@ -65,7 +65,7 @@ public class FeatureFlagController(IMediator Mediator, ILogger<FeatureFlagContro
         }
         catch (InvalidOperationException Ex)
         {
-            return Conflict(new { Status = 409, Ex.Message });
+            return Problem(detail: Ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
     }
 

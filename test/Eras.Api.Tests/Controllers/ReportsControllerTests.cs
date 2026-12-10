@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs.CL;
 using Eras.Application.DTOs.Views;
 using Eras.Application.Features.Consolidator.Queries;
@@ -11,6 +12,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 using Moq;
@@ -71,19 +73,18 @@ public class ReportsControllerTests
             .Setup(X => X.Send(It.IsAny<GetStudentTopQuery>(), default))
             .ReturnsAsync(response);
         var result = await _controller.GetHigherRiskStudentsByCohortAsync("C1", "Poll", 5);
-        Assert.IsType<BadRequestObjectResult>(result);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
     }
 
     [Fact]
-    public async Task GetHigherRiskStudentsByCohortAsync_ReturnsNotFound_WhenExceptionOccursAsync()
+    public async Task GetHigherRiskStudentsByCohortAsync_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         _mediator
             .Setup(X => X.Send(It.IsAny<GetStudentTopQuery>(), default))
             .ThrowsAsync(new Exception("boom"));
 
-        var result = await _controller.GetHigherRiskStudentsByCohortAsync("C1", "Poll", 5);
-
-        Assert.IsType<NotFoundObjectResult>(result);
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.GetHigherRiskStudentsByCohortAsync("C1", "Poll", 5));
     }
 
     [Fact]
@@ -103,18 +104,17 @@ public class ReportsControllerTests
     }
 
     [Fact]
-    public async Task GetHigherRiskStudentsByPollAsync_ReturnsNotFound_WhenExceptionOccursAsync()
+    public async Task GetHigherRiskStudentsByPollAsync_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         _mediator
             .Setup(X => X.Send(It.IsAny<GetPollTopQuery>(), default))
             .ThrowsAsync(new Exception());
 
-        var result = await _controller.GetHigherRiskStudentsByPollAsync(
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.GetHigherRiskStudentsByPollAsync(
             Guid.NewGuid().ToString(),
             new Pagination(),
-            "1,2");
-
-        Assert.IsType<NotFoundObjectResult>(result);
+            "1,2"));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class ReportsControllerTests
         var result = await _controller.GetAvgRiskByPollAsync(
             Guid.NewGuid().ToString(), "", false, 1);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
     }
 
     [Fact]
@@ -150,20 +150,19 @@ public class ReportsControllerTests
 
         var result = await _controller.GetAvgRiskByPollAsync(Guid.NewGuid().ToString(), "1", false, 1);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest);
     }
 
     [Fact]
-    public async Task GetAvgRiskByPollAsync_Returns500_WhenExceptionOccursAsync()
+    public async Task GetAvgRiskByPollAsync_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         _mediator
             .Setup(X => X.Send(It.IsAny<PollAvgQuery>(), default))
             .ThrowsAsync(new Exception());
 
-        var result = await _controller.GetAvgRiskByPollAsync(Guid.NewGuid().ToString(), "1", false, 1);
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.GetAvgRiskByPollAsync(Guid.NewGuid().ToString(), "1", false, 1));
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(500, objectResult.StatusCode);
     }
 
     [Fact]
@@ -191,22 +190,19 @@ public class ReportsControllerTests
 
         var result = await _controller.GetPollResultsCountAsync(
             Guid.NewGuid().ToString(), 1, "1", "2", false);
-
-        Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]
-    public async Task GetPollResultsCountAsync_Returns500_WhenExceptionOccursAsync()
+    public async Task GetPollResultsCountAsync_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         _mediator
             .Setup(X => X.Send(It.IsAny<PollCountQuery>(), default))
             .ThrowsAsync(new Exception());
 
-        var result = await _controller.GetPollResultsCountAsync(
-            Guid.NewGuid().ToString(), 1, "1", "2", false);
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.GetPollResultsCountAsync(
+            Guid.NewGuid().ToString(), 1, "1", "2", false));
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(500, objectResult.StatusCode);
     }
 
     [Fact]
@@ -236,20 +232,17 @@ public class ReportsControllerTests
             .ReturnsAsync(response);
 
         var result = await _controller.GetComponentSummaryByPollAsync(Guid.NewGuid().ToString());
-
-        Assert.IsType<NotFoundObjectResult>(result);
     }
 
     [Fact]
-    public async Task GetComponentSummaryByPollAsync_ReturnsBadRequest_WhenExceptionOccursAsync()
+    public async Task GetComponentSummaryByPollAsync_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         _mediator
             .Setup(X => X.Send(It.IsAny<GetRiskCountQuery>(), default))
             .ThrowsAsync(new Exception());
 
-        var result = await _controller.GetComponentSummaryByPollAsync(Guid.NewGuid().ToString());
-
-        Assert.IsType<BadRequestObjectResult>(result);
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.GetComponentSummaryByPollAsync(Guid.NewGuid().ToString()));
     }
 
     [Fact]

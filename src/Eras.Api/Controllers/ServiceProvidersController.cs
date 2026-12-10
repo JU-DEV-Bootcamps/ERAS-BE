@@ -36,7 +36,7 @@ public class ServiceProvidersController(IMediator Mediator, ILogger<ServiceProvi
         if (ServiceProvider == null)
         {
             _logger.LogError("Service Provider is null");
-            return BadRequest("Service Provider cannot be null");
+            return Problem(detail: "Service Provider cannot be null", statusCode: StatusCodes.Status400BadRequest);
         }
         CreateServiceProviderCommand createServiceProviderCommand = new CreateServiceProviderCommand()
         {
@@ -49,6 +49,6 @@ public class ServiceProvidersController(IMediator Mediator, ILogger<ServiceProvi
             return Ok(result);
         }
 
-        return BadRequest(result.Message);
+        return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 }

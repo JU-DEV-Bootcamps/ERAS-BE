@@ -36,7 +36,7 @@ public class JUServiceController(IMediator Mediator, ILogger<JUServiceController
         if (Service == null)
         {
             _logger.LogError("Service is null");
-            return BadRequest("Service cannot be null");
+            return Problem(detail: "Service cannot be null", statusCode: StatusCodes.Status400BadRequest);
         }
         CreateJUServiceCommand createJUServiceCommand = new CreateJUServiceCommand()
         {
@@ -49,6 +49,6 @@ public class JUServiceController(IMediator Mediator, ILogger<JUServiceController
             return Ok(result);
         }
 
-        return BadRequest(result.Message);
+        return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 }

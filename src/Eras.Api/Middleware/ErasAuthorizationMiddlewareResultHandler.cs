@@ -2,22 +2,29 @@ using System.Security.Claims;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Eras.Api.Middleware;
 
 /// <summary>
-/// Wraps the default authorization result handler to: (1) return a clear, consistent
-/// JSON body on 403 (insufficient role) instead of an empty response, and (2) log
-/// every denied access attempt for auditing, per the RBAC epic's requirements.
+/// Wraps the default authorization result handler to: (1) return a clear Problem Details body
+/// on 403 (insufficient role) instead of an empty response (ADR-0018), and (2) log every denied
+/// access attempt for auditing, per the RBAC epic's requirements.
 /// Authentication failures (401 - no/invalid token) are left to the default handler.
 /// </summary>
 public sealed class ErasAuthorizationMiddlewareResultHandler : IAuthorizationMiddlewareResultHandler
 {
+    public const string ForbiddenDetail = "You do not have permission to access this resource.";
+
     private readonly AuthorizationMiddlewareResultHandler _defaultHandler = new();
+    private readonly IProblemDetailsService _problemDetailsService;
     private readonly ILogger<ErasAuthorizationMiddlewareResultHandler> _logger;
 
-    public ErasAuthorizationMiddlewareResultHandler(ILogger<ErasAuthorizationMiddlewareResultHandler> Logger)
+    public ErasAuthorizationMiddlewareResultHandler(
+        IProblemDetailsService ProblemDetailsService,
+        ILogger<ErasAuthorizationMiddlewareResultHandler> Logger)
     {
+        _problemDetailsService = ProblemDetailsService;
         _logger = Logger;
     }
 
@@ -48,12 +55,14 @@ public sealed class ErasAuthorizationMiddlewareResultHandler : IAuthorizationMid
             endpointName ?? "unknown endpoint");
 
         Context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        Context.Response.ContentType = "application/json";
-
-        await Context.Response.WriteAsJsonAsync(new
+        await _problemDetailsService.WriteAsync(new ProblemDetailsContext
         {
-            statusCode = StatusCodes.Status403Forbidden,
-            message = "You do not have permission to access this resource.",
+            HttpContext = Context,
+            ProblemDetails = new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Detail = ForbiddenDetail,
+            },
         });
     }
 }

@@ -1,5 +1,6 @@
 ﻿
 using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.Cohorts.Queries.GetCohortComponentsByPoll;
 using Eras.Application.Features.Components.Queries;
@@ -11,6 +12,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -199,7 +201,7 @@ namespace Eras.Api.Tests.Controllers
                 await _controller.GetComponentsRiskAvgByStudentAsync(5, 10);
 
             // Assert
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]
@@ -215,7 +217,7 @@ namespace Eras.Api.Tests.Controllers
                 await _controller.GetComponentsRiskAvgByStudentAsync(5, 10);
 
             // Assert
-            Assert.IsType<NotFoundObjectResult>(result);
+            ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
         }
 
         [Fact]

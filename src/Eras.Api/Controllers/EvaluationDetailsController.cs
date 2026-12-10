@@ -39,7 +39,7 @@ public class EvaluationDetailsController(IMediator Mediator, ILogger<Evaluations
         var response = await _mediator.Send(query);
 
         _logger.LogInformation("Successfully retrieved Students List {response}", response);
-        return response == null ? NotFound(response) : Ok(response);
+        return response == null ? NotFound() : Ok(response);
     }
 
     [HttpGet("StudentsByEvaluationId")]
@@ -58,7 +58,7 @@ public class EvaluationDetailsController(IMediator Mediator, ILogger<Evaluations
         var response = await _mediator.Send(query);
 
         _logger.LogInformation("Successfully retrieved Students List {response}", response);
-        return response == null ? NotFound(response) : Ok(response);
+        return response == null ? NotFound() : Ok(response);
     }
 
 
