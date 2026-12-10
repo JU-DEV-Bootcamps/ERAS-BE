@@ -48,18 +48,32 @@ public class ErasExceptionHandlerTests
         Assert.DoesNotContain("db down", problem.GetRawText());
     }
 
+    [Fact]
+    public async Task KeyNotFoundException_Returns404WithoutExceptionTextAsync()
+    {
+        JsonElement problem = await ProblemOfAsync(new KeyNotFoundException("secret internal text"), 404);
+
+        Assert.False(problem.TryGetProperty("detail", out _));
+        Assert.DoesNotContain("secret internal text", problem.GetRawText());
+    }
+
+    /// <summary>
+    /// Server faults that look like input or auth errors: an argument bug or a file-system permission error. They
+    /// stay a generic 500, as the old error filter answered them, so the client never blames the user or the token.
+    /// </summary>
     [Theory]
-    [InlineData(typeof(KeyNotFoundException), 404)]
-    [InlineData(typeof(UnauthorizedAccessException), 401)]
-    [InlineData(typeof(ArgumentException), 400)]
-    [InlineData(typeof(ArgumentNullException), 400)]
-    public async Task FrameworkException_KeepsItsUsualStatusWithoutExceptionTextAsync(Type ExceptionType, int Status)
+    [InlineData(typeof(ArgumentException))]
+    [InlineData(typeof(ArgumentNullException))]
+    [InlineData(typeof(ArgumentOutOfRangeException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task ServerFaultException_Returns500GenericWithoutExceptionTextAsync(Type ExceptionType)
     {
         var exception = (Exception)Activator.CreateInstance(ExceptionType, "secret internal text")!;
 
-        JsonElement problem = await ProblemOfAsync(exception, Status);
+        JsonElement problem = await ProblemOfAsync(exception, 500);
 
-        Assert.False(problem.TryGetProperty("detail", out _));
+        Assert.Equal("An unexpected error occurred", problem.GetProperty("title").GetString());
+        Assert.Equal(GeneralMessage, problem.GetProperty("detail").GetString());
         Assert.DoesNotContain("secret internal text", problem.GetRawText());
     }
 

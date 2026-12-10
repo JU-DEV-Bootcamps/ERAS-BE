@@ -98,7 +98,8 @@ public class ReportsController(IMediator Mediator) : ControllerBase
     [HttpGet("polls/{Uuid}/avg")]
     public async Task<IActionResult> GetAvgRiskByPollAsync([FromRoute] string Uuid, [FromQuery] string CohortIds, [FromQuery] bool LastVersion, [FromQuery] int evaluationId)
     {
-        var pollGuid = new Guid(Uuid);
+        if (!Guid.TryParse(Uuid, out Guid pollGuid))
+            return Problem(detail: InvalidPollId, statusCode: StatusCodes.Status400BadRequest);
         List<int> CohortIdsAsInts = QueryParameterFilter.GetCohortIdsAsInts(CohortIds);
 
         if (CohortIdsAsInts.Count <= 0)
@@ -123,7 +124,11 @@ public class ReportsController(IMediator Mediator) : ControllerBase
         [FromQuery] string VariableIds,
         [FromQuery] bool LastVersion)
     {
-        var VariableIdsAsInts = VariableIds.Split(',').Select(int.Parse).ToList();
+        string[] variableIds = VariableIds.Split(',');
+        if (!variableIds.All(Id => int.TryParse(Id, out _)))
+            return Problem(detail: InvalidVariableIds, statusCode: StatusCodes.Status400BadRequest);
+
+        var VariableIdsAsInts = variableIds.Select(int.Parse).ToList();
         var CohortIdsAsInts = QueryParameterFilter.GetCohortIdsAsInts(CohortIds);
         var query = new PollCountQuery() { PollUuid = Uuid, EvaluationId = evaluationId, CohortIds = CohortIdsAsInts, VariableIds = VariableIdsAsInts, LastVersion = LastVersion };
         var count = await _mediator.Send(query);

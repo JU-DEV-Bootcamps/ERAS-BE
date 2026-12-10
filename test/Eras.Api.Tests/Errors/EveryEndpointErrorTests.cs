@@ -401,10 +401,13 @@ public sealed class EveryEndpointErrorTests : IAsyncLifetime
         Path("E78 invalid variable ids", get, $"api/v1/reports/polls/{PollUuid}/top?VariableIds=a", 400,
             "VariableIds must be a comma-separated list of numbers.");
         Unexpected("E79", get, $"api/v1/reports/polls/{PollUuid}/avg?CohortIds=1&evaluationId=3");
+        Path("E79 invalid poll id", get, "api/v1/reports/polls/not-a-guid/avg?CohortIds=1&evaluationId=3", 400, "The poll id is not a valid UUID.");
         Path("E79 L113 wrong cohort ids", get, $"api/v1/reports/polls/{PollUuid}/avg?CohortIds=x&evaluationId=3", 400, "Wrong format for cohortIds");
         Path("E79 L123 failed", get, $"api/v1/reports/polls/{PollUuid}/avg?CohortIds=1&evaluationId=3", 400, "No averages.",
             Arrange: MediatorFails("No averages."));
         Unexpected("E80", get, $"api/v1/reports/polls/{PollUuid}/count?evaluationId=3&CohortIds=1&VariableIds=1");
+        Path("E80 invalid variable ids", get, $"api/v1/reports/polls/{PollUuid}/count?evaluationId=3&CohortIds=1&VariableIds=a", 400,
+            "VariableIds must be a comma-separated list of numbers.");
         Path("E80 L150 failed", get, $"api/v1/reports/polls/{PollUuid}/count?evaluationId=3&CohortIds=1&VariableIds=1", 400, "No counts.",
             Arrange: MediatorFails("No counts."));
         Unexpected("E81", get, $"api/v1/reports/polls/{PollUuid}/risk-count");
@@ -434,6 +437,7 @@ public sealed class EveryEndpointErrorTests : IAsyncLifetime
         Unexpected("E95", get, $"api/v1/students/polls/{PollUuid}/top?CohortId=1");
         Unexpected("E96", get, $"api/v1/students/polls/{PollUuid}/components/top?ComponentName=a&CohortId=1");
         Unexpected("E97", get, "api/v1/students/1/polls/2/answers");
+        Path("E97 non-positive id", get, "api/v1/students/0/polls/2/answers", 400, "The student id and the poll id must be positive numbers.");
         Path("E97 not found", get, "api/v1/students/1/polls/2/answers", 404, "Student not found",
             Arrange: MediatorThrows(new NotFoundException("Student not found")));
         Unexpected("E98", get, "api/v1/students/light");

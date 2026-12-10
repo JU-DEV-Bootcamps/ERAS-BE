@@ -37,6 +37,7 @@ namespace Eras.Api.Controllers;
 public class StudentsController(IMediator Mediator, ILogger<StudentsController> Logger) : ControllerBase
 {
     private const string GetStudentProfileRouteName = "GetStudentProfile";
+    private const string NonPositiveAnswerIds = "The student id and the poll id must be positive numbers.";
 
     private readonly IMediator _mediator = Mediator;
     private readonly ILogger<StudentsController> _logger = Logger;
@@ -196,6 +197,9 @@ public class StudentsController(IMediator Mediator, ILogger<StudentsController> 
         [FromQuery] Pagination Query
     )
     {
+        if (Id <= 0 || InstanceId <= 0)
+            return Problem(detail: NonPositiveAnswerIds, statusCode: StatusCodes.Status400BadRequest);
+
         var getStudentAnswersByPoll =
             new GetStudentAnswersByPollQuery() { StudentId = Id, PollId = InstanceId, Query = Query };
         return Ok(await _mediator.Send(getStudentAnswersByPoll));

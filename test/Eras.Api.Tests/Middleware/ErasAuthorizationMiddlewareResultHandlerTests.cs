@@ -75,6 +75,18 @@ public class ErasAuthorizationMiddlewareResultHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ForbiddenWithNonJsonAccept_Still403WithoutThrowing()
+    {
+        var context = BuildContext();
+        context.Request.Headers.Accept = "text/html";
+        var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+
+        await _handler.HandleAsync(_ => Task.CompletedTask, context, policy, PolicyAuthorizationResult.Forbid());
+
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task HandleAsync_Succeeded_DelegatesToDefaultHandler_CallingNext()
     {
         var context = BuildContext();

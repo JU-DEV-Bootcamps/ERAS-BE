@@ -55,7 +55,8 @@ public sealed class ErasAuthorizationMiddlewareResultHandler : IAuthorizationMid
             endpointName ?? "unknown endpoint");
 
         Context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        await _problemDetailsService.WriteAsync(new ProblemDetailsContext
+        // TryWriteAsync: a client that accepts no JSON still gets the 403, with no body, instead of an exception.
+        await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = Context,
             ProblemDetails = new ProblemDetails

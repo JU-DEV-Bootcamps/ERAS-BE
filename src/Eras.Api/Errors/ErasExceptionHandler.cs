@@ -8,8 +8,9 @@ namespace Eras.Api.Errors;
 
 /// <summary>
 /// Decides the error response of every exception the API does not handle (ADR-0018). An Eras.Error exception gives
-/// its status and friendly message; a few framework exceptions keep their usual status with no exception text; any
-/// other exception is a generic 500. The full exception only goes to the log, with the response's trace id.
+/// its status and friendly message; a KeyNotFoundException is a 404 with no exception text; any other exception,
+/// including ArgumentException and UnauthorizedAccessException (server faults, not input or auth errors), is a generic
+/// 500. The full exception only goes to the log, with the response's trace id.
 /// </summary>
 public sealed class ErasExceptionHandler(
     IProblemDetailsService ProblemDetailsService,
@@ -52,10 +53,6 @@ public sealed class ErasExceptionHandler(
                 return problem;
             case KeyNotFoundException:
                 return Known(Exception, StatusCodes.Status404NotFound, TraceId);
-            case UnauthorizedAccessException:
-                return Known(Exception, StatusCodes.Status401Unauthorized, TraceId);
-            case ArgumentException:
-                return Known(Exception, StatusCodes.Status400BadRequest, TraceId);
             default:
                 Logger.LogError(Exception, "Unhandled exception. TraceId {TraceId}", TraceId);
                 return new ProblemDetails
@@ -67,7 +64,7 @@ public sealed class ErasExceptionHandler(
         }
     }
 
-    /// <summary>A framework exception with a usual status: the standard title of the status, no exception text.</summary>
+    /// <summary>A KeyNotFoundException: the standard title of the status, no exception text, logged at Warning.</summary>
     private ProblemDetails Known(Exception Exception, int Status, string TraceId)
     {
         Logger.LogWarning(Exception, "Request failed with {Status}. TraceId {TraceId}", Status, TraceId);
