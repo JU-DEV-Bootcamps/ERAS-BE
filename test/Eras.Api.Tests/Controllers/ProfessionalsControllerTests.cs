@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.Professionals.Commands.CreateProfessional;
 using Eras.Application.Features.Professionals.Queries.GetProfessionals;
@@ -9,6 +10,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -66,8 +68,7 @@ public class ProfessionalsControllerTests
         IActionResult result = await _controller.CreateProfessionalAsync(null!);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Professional cannot be null", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "Professional cannot be null");
     }
 
     [Fact]
@@ -103,7 +104,6 @@ public class ProfessionalsControllerTests
         IActionResult result = await _controller.CreateProfessionalAsync(dto);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response.Message, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 }

@@ -20,20 +20,12 @@ public class AuthController(
     [HttpPost("login")]
     public async Task<IActionResult> LoginAsync([FromBody] LoginRequest Request)
     {
-        try
-        {
-            _logger.LogInformation("Login attempt for user {Username}", Request.Username);
+        _logger.LogInformation("Login attempt for user {Username}", Request.Username);
 
-            TokenResponse token = await _keycloakAuthService.LoginAsync(Request.Username, Request.Password);
+        TokenResponse token = await _keycloakAuthService.LoginAsync(Request.Username, Request.Password);
 
-            _logger.LogInformation("User {Username} logged in successfully", Request.Username);
+        _logger.LogInformation("User {Username} logged in successfully", Request.Username);
 
-            return Ok(token);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Login failed for user {Username}", Request.Username);
-            return Unauthorized(ex.Message);
-        }
+        return Ok(token);
     }
 }

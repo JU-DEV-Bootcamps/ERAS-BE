@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+using Eras.Api.Tests.Errors;
+
 namespace Eras.Api.Tests.Controllers;
 
 using Eras.Api.Controllers;
@@ -19,6 +21,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -85,8 +88,7 @@ public class ConfigurationsControllerTests
         IActionResult result = await _controller.CreateConfigurationAsync(null!);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Configuration cannot be null", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "Configuration cannot be null");
     }
 
     [Fact]
@@ -151,8 +153,7 @@ public class ConfigurationsControllerTests
         IActionResult result = await _controller.CreateConfigurationAsync(dto);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response.Message, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 
     [Fact]
@@ -162,8 +163,7 @@ public class ConfigurationsControllerTests
         IActionResult result = await _controller.EditConfigurationAsync(null!);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Configuration cannot be null", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "Configuration cannot be null");
     }
 
     [Fact]
@@ -232,8 +232,7 @@ public class ConfigurationsControllerTests
         IActionResult result = await _controller.EditConfigurationAsync(dto);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response.Message, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 
     [Fact]
@@ -243,8 +242,7 @@ public class ConfigurationsControllerTests
         IActionResult result = await _controller.DeleteConfigurationAsync(0);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("ConfigurationId must be greater than 0", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "ConfigurationId must be greater than 0");
     }
 
     [Fact]
@@ -290,7 +288,6 @@ public class ConfigurationsControllerTests
         IActionResult result = await _controller.DeleteConfigurationAsync(1);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response.Message, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 }

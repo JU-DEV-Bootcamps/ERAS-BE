@@ -37,6 +37,7 @@ namespace Eras.Api.Controllers;
 public class StudentsController(IMediator Mediator, ILogger<StudentsController> Logger) : ControllerBase
 {
     private const string GetStudentProfileRouteName = "GetStudentProfile";
+    private const string NonPositiveAnswerIds = "The student id and the poll id must be positive numbers.";
 
     private readonly IMediator _mediator = Mediator;
     private readonly ILogger<StudentsController> _logger = Logger;
@@ -48,7 +49,7 @@ public class StudentsController(IMediator Mediator, ILogger<StudentsController> 
         _logger.LogInformation("Importing {Count} students", Students?.Length ?? 0);
         if (Students == null)
         {
-            return BadRequest("No Students body found");
+            return Problem(detail: "No Students body found", statusCode: StatusCodes.Status400BadRequest);
         }
         var createStudentsCommand = new CreateStudentsCommand()
         {
@@ -67,10 +68,7 @@ public class StudentsController(IMediator Mediator, ILogger<StudentsController> 
                 "Failed to import students. Reason: {ResponseMessage}",
                 response.Message
             );
-            return StatusCode(
-                400,
-                new { status = "error", message = "An error occurred during the import process" }
-            );
+            return Problem(detail: "An error occurred during the import process", statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
@@ -96,7 +94,7 @@ public class StudentsController(IMediator Mediator, ILogger<StudentsController> 
 
         if (!result.Success || result.Entity == null)
         {
-            return NotFound(new { status = "error", message = result.Message ?? "Student not found" });
+            return Problem(detail: result.Message ?? "Student not found", statusCode: StatusCodes.Status404NotFound);
         }
 
         return Ok(result);
@@ -199,17 +197,12 @@ public class StudentsController(IMediator Mediator, ILogger<StudentsController> 
         [FromQuery] Pagination Query
     )
     {
+        if (Id <= 0 || InstanceId <= 0)
+            return Problem(detail: NonPositiveAnswerIds, statusCode: StatusCodes.Status400BadRequest);
+
         var getStudentAnswersByPoll =
             new GetStudentAnswersByPollQuery() { StudentId = Id, PollId = InstanceId, Query = Query };
-        try
-        {
-            return Ok(await _mediator.Send(getStudentAnswersByPoll));
-        }
-        catch (Exception e)
-        {
-            _logger.LogWarning("Could not get answers for that {StudentId} of pollInstance={PollInstanceId}.\n {e}", Id, InstanceId, e);
-            return NotFound($"Could not get answers for that {Id} of pollInstance={InstanceId}.\n {e}");
-        }
+        return Ok(await _mediator.Send(getStudentAnswersByPoll));
     }
 
     [HttpGet("light")]

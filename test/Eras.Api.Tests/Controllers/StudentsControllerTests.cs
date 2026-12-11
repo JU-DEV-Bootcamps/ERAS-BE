@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.DTOs.Student;
 using Eras.Application.Features.Answers.Queries;
@@ -18,6 +19,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -47,8 +49,7 @@ public class StudentsControllerTests
     {
         var result = await _controller.ImportStudentsAsync(null!);
 
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("No Students body found", badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, "No Students body found");
     }
 
     [Fact]
@@ -150,7 +151,7 @@ public class StudentsControllerTests
 
         var result = await _controller.GetStudentDetailsByIdAsync(1);
 
-        Assert.IsType<NotFoundObjectResult>(result);
+        ProblemResults.AssertProblem(result, StatusCodes.Status404NotFound);
     }
 
     [Fact]
@@ -252,14 +253,13 @@ public class StudentsControllerTests
     }
 
     [Fact]
-    public async Task GetStudentAnswersByPollAsync_ReturnsNotFound_WhenExceptionOccursAsync()
+    public async Task GetStudentAnswersByPollAsync_LetsTheExceptionReachTheGlobalHandlerAsync()
     {
         _mediator
             .Setup(X => X.Send(It.IsAny<GetStudentAnswersByPollQuery>(), default))
             .ThrowsAsync(new Exception("failure"));
 
-        var result = await _controller.GetStudentAnswersByPollAsync(1, 2, new Pagination());
-
-        Assert.IsType<NotFoundObjectResult>(result);
+        // The exception reaches the global exception handler, which answers a generic 500 (ADR-0018)
+        await Assert.ThrowsAsync<Exception>(() => _controller.GetStudentAnswersByPollAsync(1, 2, new Pagination()));
     }
 }

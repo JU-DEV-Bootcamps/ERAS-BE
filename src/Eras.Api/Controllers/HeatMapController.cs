@@ -33,7 +33,7 @@ public class HeatMapController(IMediator Mediator, ILogger<HeatMapController> Lo
         BaseResponse response = await _mediator.Send(
             new GetHeatMapDataByAllComponentsQuery(Uuid)
         );
-        return response.Success ? Ok(response) : BadRequest(response);
+        return response.Success ? Ok(response) : Problem(detail: response.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
     [HttpGet("polls/{Uuid}/summary")]
@@ -42,7 +42,7 @@ public class HeatMapController(IMediator Mediator, ILogger<HeatMapController> Lo
     public async Task<IActionResult> GetHeatMapSummaryAsync([FromRoute] string Uuid)
     {
         BaseResponse response = await _mediator.Send(new GetHeatMapSummaryQuery(Uuid));
-        return response.Success ? Ok(response) : BadRequest(response);
+        return response.Success ? Ok(response) : Problem(detail: response.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 
     [HttpGet("cohorts/{Id}/summary")]
@@ -71,7 +71,7 @@ public class HeatMapController(IMediator Mediator, ILogger<HeatMapController> Lo
                 "Failed to get heat map summary. Reason: {ResponseMessage}",
                 response.Message
             );
-            return BadRequest(response);
+            return Problem(detail: response.Message, statusCode: StatusCodes.Status400BadRequest);
         }
     }
 

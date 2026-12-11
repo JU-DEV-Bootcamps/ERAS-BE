@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 
 using Eras.Domain.Entities.UserManagement;
+using Eras.Error.Bussiness;
 using Eras.Infrastructure.External.KeycloakClient;
 
 using MediatR;
@@ -68,7 +69,7 @@ namespace Eras.Infrastructure.Tests.External.KeycloakClient
         }
 
         [Fact]
-        public async Task LoginAsync_UnsuccessfulResponse_ThrowsExceptionWithStatusCode()
+        public async Task LoginAsync_UnsuccessfulResponse_ThrowsBusinessError401WithoutKeycloakDetails()
         {
             // Arrange
             var response = new HttpResponseMessage(HttpStatusCode.Unauthorized)
@@ -77,10 +78,11 @@ namespace Eras.Infrastructure.Tests.External.KeycloakClient
             };
             var service = CreateService(response);
 
-            // Act & Assert
-            var ex = await Assert.ThrowsAsync<Exception>(() => service.LoginAsync("user@test.com", "wrongpassword"));
-            Assert.Contains("Authentication failed", ex.Message);
-            Assert.Contains("Unauthorized", ex.Message);
+            // Act & Assert: a refused login is a 401 for the client, and Keycloak's answer never reaches it
+            var ex = await Assert.ThrowsAsync<BussinessException>(() => service.LoginAsync("user@test.com", "wrongpassword"));
+            Assert.Equal(401, ex.StatusCode);
+            Assert.Equal("Authentication failed.", ex.FriendlyMessage);
+            Assert.DoesNotContain("invalid_grant", ex.FriendlyMessage);
         }
 
         [Fact]

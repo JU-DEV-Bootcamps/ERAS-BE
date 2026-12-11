@@ -43,7 +43,7 @@ public class EvaluationsController(IMediator Mediator, ILogger<EvaluationsContro
         if (Id != EvaluationDTO.Id)
         {
             _logger.LogWarning("ID mismatch: URL ID {UrlId} does not match body ID {BodyId}", Id, EvaluationDTO.Id);
-            return BadRequest(new { status = "error", message = "ID mismatch between URL and body" });
+            return Problem(detail: "ID mismatch between URL and body", statusCode: StatusCodes.Status400BadRequest);
         }
 
         _logger.LogInformation("Editing evaluation with ID {Id}", Id);
@@ -75,7 +75,7 @@ public class EvaluationsController(IMediator Mediator, ILogger<EvaluationsContro
         _logger.LogInformation("Getting evaluation process summary");
         GetEvaluationSummaryQuery summary = new() { EvaluationId = Id };
         var res = await _mediator.Send(summary);
-        return res.Body == null ? NotFound(res) : Ok(res);
+        return res.Body == null ? Problem(detail: res.Message, statusCode: StatusCodes.Status404NotFound) : Ok(res);
     }
 
     [HttpGet]

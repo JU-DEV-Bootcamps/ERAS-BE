@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers.AssessmentManagement;
+using Eras.Api.Tests.Errors;
 using Eras.Application.Contracts.Infrastructure;
 using Eras.Application.DTOs.AssessmentManagement;
 using Eras.Application.Features.RemissionManagement;
@@ -136,7 +137,7 @@ public class AssessmentsControllerTests
     {
         var result = await _controller.GetByStatus("StatusIncorrect", CancellationToken.None);
 
-        Assert.IsType<BadRequestObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status400BadRequest);
     }
 
     [Fact]
@@ -197,7 +198,7 @@ public class AssessmentsControllerTests
 
         var result = await _controller.Update(1, dto, CancellationToken.None);
 
-        Assert.IsType<BadRequestObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status400BadRequest);
     }
 
     [Fact]
@@ -216,7 +217,7 @@ public class AssessmentsControllerTests
             .ThrowsAsync(new OperationCanceledException("busy"));
         var result = await _controller.Update(1, dto, CancellationToken.None);
 
-        Assert.IsType<ConflictObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status409Conflict);
     }
 
     [Fact]
@@ -277,7 +278,7 @@ public class AssessmentsControllerTests
             .ThrowsAsync(new OperationCanceledException("busy"));
         var result = await _controller.UpsertInterventions(1, It.IsAny<List<InterventionDto>>(), CancellationToken.None);
 
-        Assert.IsType<ConflictObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status409Conflict);
     }
 
     [Fact]
@@ -318,7 +319,7 @@ public class AssessmentsControllerTests
     {
         var files = new FormFileCollection();
         var result = await _controller.UploadAttachments(1, files, CancellationToken.None);
-        Assert.IsType<BadRequestObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status400BadRequest);
     }
 
     [Fact]
@@ -348,7 +349,7 @@ public class AssessmentsControllerTests
             .ThrowsAsync(new InvalidOperationException("exists"));
         var result = await _controller.UploadAttachments(1, files, CancellationToken.None);
 
-        Assert.IsType<ConflictObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status409Conflict);
     }
 
     [Fact]
@@ -483,7 +484,7 @@ public class AssessmentsControllerTests
             .ThrowsAsync(new OperationCanceledException("busy"));
         var result = await _controller.UpdateInterventionAsync(1, 1, dto, CancellationToken.None);
 
-        Assert.IsType<ConflictObjectResult>(result);
+        ProblemResults.AssertProblem(result, StatusCodes.Status409Conflict);
     }
 
     [Fact]

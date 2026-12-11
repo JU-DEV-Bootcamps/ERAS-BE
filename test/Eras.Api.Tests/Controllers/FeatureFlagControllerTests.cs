@@ -1,12 +1,14 @@
 ﻿namespace Eras.Api.Tests.Controllers;
 
 using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.FeatureFlags;
 using Eras.Error.Bussiness;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -153,7 +155,7 @@ public class FeatureFlagControllerTests
         var result = await _controller.CreateFeatureFlagAsync(dto);
 
         // Assert
-        Assert.IsType<ConflictObjectResult>(result.Result);
+        ProblemResults.AssertProblem(result.Result, StatusCodes.Status409Conflict);
     }
 
     [Fact]

@@ -1,10 +1,12 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs;
 using Eras.Application.Features.Dashboard.Queries.GetDashboardKpis;
 using Eras.Application.Models.Response.Common;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 using Moq;
@@ -57,7 +59,6 @@ public class DashboardControllerTests
         // Act
         var result = await _controller.GetKpis();
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(response, badRequest.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, response.Message);
     }
 }

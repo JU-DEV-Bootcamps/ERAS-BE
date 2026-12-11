@@ -78,7 +78,7 @@ public class AssessmentsController(
         CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<AssessmentStatus>(status, true, out var parsedStatus))
-            return BadRequest($"Invalid remission status '{status}'.");
+            return Problem(detail: $"Invalid remission status '{status}'.", statusCode: StatusCodes.Status400BadRequest);
 
         var response = await Mediator.Send(new GetRemissionsByStatusQuery(parsedStatus), cancellationToken);
         return Ok(response);
@@ -107,7 +107,7 @@ public class AssessmentsController(
         CancellationToken cancellationToken)
     {
         if (dto.Id == default)
-            return BadRequest("Route id must match payload id.");
+            return Problem(detail: "Route id must match payload id.", statusCode: StatusCodes.Status400BadRequest);
 
         try
         {
@@ -116,10 +116,7 @@ public class AssessmentsController(
         }
         catch (OperationCanceledException ex)
         {
-            return Conflict(new
-            {
-                message = ex.Message
-            });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
     }
 
@@ -256,10 +253,7 @@ public class AssessmentsController(
         }
         catch (OperationCanceledException ex)
         {
-            return Conflict(new
-            {
-                message = ex.Message
-            });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
     }
 
@@ -296,7 +290,7 @@ public class AssessmentsController(
         CancellationToken cancellationToken)
     {
         if (files.Count == 0)
-            return BadRequest("No files provided.");
+            return Problem(detail: "No files provided.", statusCode: StatusCodes.Status400BadRequest);
 
         var fileStreams = files
             .Select(f => (f.OpenReadStream(), f.FileName))
@@ -312,7 +306,7 @@ public class AssessmentsController(
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { title = ex.Message });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
     }
 
@@ -396,10 +390,7 @@ public class AssessmentsController(
         }
         catch (OperationCanceledException ex)
         {
-            return Conflict(new
-            {
-                message = ex.Message
-            });
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
     }
 

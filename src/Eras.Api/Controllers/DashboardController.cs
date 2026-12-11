@@ -24,7 +24,7 @@ public class DashboardController(IMediator Mediator) : ControllerBase
         var result = await _mediator.Send(new GetDashboardKpisQuery());
 
         if (!result.Success)
-            return BadRequest(result);
+            return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
 
         return Ok(result);
     }

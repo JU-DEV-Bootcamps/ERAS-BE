@@ -1,4 +1,5 @@
 ﻿using Eras.Api.Controllers;
+using Eras.Api.Tests.Errors;
 using Eras.Application.DTOs.HeatMap;
 using Eras.Application.Features.HeatMap.Queries.GetHeatMapByPollIdAndVariableIds;
 using Eras.Application.Features.HeatMap.Queries.GetHeatMapDataByAllComponents;
@@ -13,6 +14,7 @@ using Eras.Domain.Entities;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -66,9 +68,7 @@ public class HeatMapControllerTests
 
         IActionResult result = await _controller.GetHeatMapDataByAllComponentsAsync(pollUUID);
 
-        BadRequestObjectResult badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.IsAssignableFrom<BaseResponse>(badRequestResult.Value);
-        Assert.IsType<GetQueryResponse<IEnumerable<HeatMapByComponentsResponseVm>>>(badRequestResult.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, fakeResponse.Message);
     }
 
     [Fact]
@@ -104,9 +104,7 @@ public class HeatMapControllerTests
 
         IActionResult result = await _controller.GetHeatMapSummaryAsync(pollUUID);
 
-        BadRequestObjectResult badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.IsAssignableFrom<BaseResponse>(badRequestResult.Value);
-        Assert.IsType<GetQueryResponse<HeatMapSummaryResponseVm>>(badRequestResult.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, fakeResponse.Message);
     }
 
     [Fact]
@@ -140,9 +138,7 @@ public class HeatMapControllerTests
 
         IActionResult result = await _controller.GetHeatMapSummaryByFiltersAsync(1, 2);
 
-        BadRequestObjectResult badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.IsAssignableFrom<BaseResponse>(badRequestResult.Value);
-        Assert.IsType<GetQueryResponse<HeatMapSummaryResponseVm>>(badRequestResult.Value);
+        ProblemResults.AssertProblem(result, StatusCodes.Status400BadRequest, fakeResponse.Message);
     }
 
     [Fact]

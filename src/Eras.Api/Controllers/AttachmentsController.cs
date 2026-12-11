@@ -50,7 +50,7 @@ public class AttachmentsController(
         CancellationToken CancellationToken)
     {
         if (Files.Count == 0)
-            return BadRequest("No files provided.");
+            return Problem(detail: "No files provided.", statusCode: StatusCodes.Status400BadRequest);
 
         var openedFiles = Files
             .Select(File => (Stream: (Stream)File.OpenReadStream(), File.FileName))

@@ -28,7 +28,7 @@ public class PollsController(IMediator Mediator, ILogger<PollsController> Logger
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetPollsByCohortAsync([FromQuery] int CohortId, [FromQuery] int StudentId)
     {
-        if (CohortId > 0 && StudentId > 0) return BadRequest("Only filter by StudentId or CohortId");
+        if (CohortId > 0 && StudentId > 0) return Problem(detail: "Only filter by StudentId or CohortId", statusCode: StatusCodes.Status400BadRequest);
         if (CohortId == 0 && StudentId == 0)
         {
             return Ok(await _mediator.Send(new GetAllPollsQuery()));

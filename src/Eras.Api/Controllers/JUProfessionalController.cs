@@ -36,7 +36,7 @@ public class ProfessionalsController(IMediator Mediator, ILogger<ProfessionalsCo
         if (Professional == null)
         {
             _logger.LogError("Professional is null");
-            return BadRequest("Professional cannot be null");
+            return Problem(detail: "Professional cannot be null", statusCode: StatusCodes.Status400BadRequest);
         }
         CreateProfessionalCommand createProfessionalCommand = new CreateProfessionalCommand()
         {
@@ -49,6 +49,6 @@ public class ProfessionalsController(IMediator Mediator, ILogger<ProfessionalsCo
             return Ok(result);
         }
 
-        return BadRequest(result.Message);
+        return Problem(detail: result.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 }
